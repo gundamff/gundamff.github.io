@@ -1,5 +1,5 @@
 ---
-title: 访问 /last.html 的时候，页面内容重写到 /index.html 中
+title: Openresty介绍以及应用
 date: 2026-08-17 03:03:13
 categories:
   - 技术
@@ -7,6 +7,156 @@ tags:
   - 技术
 ---
 
+
+## 简介
+           <!-- 这是一个链接，标题为：openresty -->
+[openresty](http://openresty.org/cn)<font style="color:#333333;">是一个全功能的 Web 应用服务器。它打包了标准的 Nginx 核心，很多的常用的第三方模块。通过揉和众多设计良好的 </font><!-- 这是一个链接，标题为：Nginx 模块 -->
+[<font style="color:#333333;">Nginx 模块</font>](http://openresty.org/cn/components.html)<font style="color:#333333;">，OpenResty 有效地把 Nginx 服务器转变为一个强大的 Web 应用服务器，基于它开发人员可以使用 Lua 编程语言对 Nginx 核心以及现有的各种 Nginx C 模块进行脚本编程，构建出可以处理一万以上并发请求的极端高性能的 Web 应用。</font>
+
+
+
+## <font style="color:#333333;">Openresty的核心Nginx</font>
+<font style="color:#333333;">           nginx是一个高性能的 HTTP 和反向代理服务器,其将源代码以类 BSD 许可证的形式发布，因它的稳定性、丰富的功能集、示例配置文件和低系统资源的消耗而闻名。由于 Nginx 使用基于事件驱动的架构，能够并发处理百万级别的 TCP 连接，高度模块化的设计和自由的许可证使得扩展 Nginx 功能的第三方模块层出不穷。因此其作为 Web 服务器被广泛应用到大流量的网站上</font>
+
+
+
+#### <font style="color:#333333;">nginx特点</font>
++ <font style="color:#333333;">处理响应请求很快</font>
++ <font style="color:#333333;">高并发连接,有号称能跑到10w并发的</font>
++ <font style="color:#333333;">低内存消耗</font>
++ <font style="color:#333333;">很高的可靠性</font>
++ <font style="color:#333333;">高扩展性,庞大的第三方模块</font>
++ <font style="color:#333333;">热部署,master 管理进程与 worker 工作进程的分离,可以在不停止服务的情况下修改配置文件，更换日志文件</font>
++ <font style="color:#333333;">BSD 许可协议,免费使用,随意修改,允许商用</font>
+
+
+
+#### <font style="color:#333333;">Nginx 配置</font>
+<font style="color:#333333;">           配置目录 conf 下有以下配置文件</font>
+
+```plain
+.
+├── fastcgi.conf
+├── fastcgi_params
+├── koi-utf
+├── koi-win
+├── mime.types
+├── nginx.conf
+├── scgi_params
+├── uwsgi_params
+└── win-utf
+```
+
+<font style="color:#333333;">除了 </font>`<font style="color:#333333;">nginx.conf</font>`<font style="color:#333333;">，其余配置文件，一般只需要使用默认提供即可。</font>
+
+`<font style="color:#333333;">nginx.conf</font>`<font style="color:#333333;"> 是主配置文件，默认配置去掉注释之后的内容如下</font>
+
+```nginx
+worker_process      # 表示工作进程的数量，一般设置为cpu的核数
+worker_connections  # 表示每个工作进程的最大连接数
+server{}            # 块定义了虚拟主机
+    listen          # 监听端口
+    server_name     # 监听域名
+    location {}     # 是用来为匹配的 URI 进行配置，URI 即语法中的“/uri/”
+    location /{}    # 匹配任何查询，因为所有请求都以 / 开头
+        root        # 指定对应uri的资源查找路径，这里html为相对路径，完整路径为nginx/html
+        index       # 指定首页index文件的名称，可以配置多个，以空格分开。如有多个，按配置顺序查找。
+```
+
+##### <font style="color:#333333;">location 匹配规则</font>
+```plain
+location [=|~|~*|^~] /uri/ { … }
+```
+
+
+
+| <font style="color:#333333;">模式</font> | <font style="color:#333333;">含义</font> |
+| --- | --- |
+| <font style="color:#333333;">location = /uri</font> | <font style="color:#333333;">= 表示精确匹配，只有完全匹配上才能生效</font> |
+| <font style="color:#333333;">location ^~ /uri</font> | <font style="color:#333333;">^~ 开头对URL路径进行前缀匹配，并且在正则之前。</font> |
+| <font style="color:#333333;">location ~ pattern</font> | <font style="color:#333333;">开头表示区分大小写的正则匹配</font> |
+| <font style="color:#333333;">location ~* pattern</font> | <font style="color:#333333;">开头表示不区分大小写的正则匹配</font> |
+| <font style="color:#333333;">location /uri</font> | <font style="color:#333333;">不带任何修饰符，也表示前缀匹配，但是在正则匹配之后</font> |
+| <font style="color:#333333;">location /</font> | <font style="color:#333333;">通用匹配，任何未匹配到其它location的请求都会匹配到，相当于switch中的default</font> |
+
+
+
+
+<font style="color:#333333;">前缀匹配时，Nginx 不对 url 做编码，因此请求为 </font>`/static/20%/aa`<font style="color:#333333;">，可以被规则 </font>`^~ /static/ /aa`<font style="color:#333333;"> 匹配到（注意是空格）</font>
+
+<font style="color:#333333;">多个 location 配置的情况下匹配顺序为</font>
+
+1. 首先精确匹配 `=`
+2. 其次前缀匹配 `^~`
+3. 其次是按文件中顺序的正则匹配
+4. `<font style="color:#333333;">然后匹配不带任何修饰的前缀匹配</font>`
+5. 最后是交给 `/` 通用匹配
+6. 当有匹配成功时候，停止匹配，按当前匹配规则处理请求
+
+
+
+_注意：前缀匹配，如果有包含关系时，按最大匹配原则进行匹配。比如在前缀匹配：_`_location /dir01_`_ 与_`_location /dir01/dir02_`_，如有请求 _`<!-- 这是一个链接，标题为：http://localhost/dir01/dir02/file -->
+[_http://localhost/dir01/dir02/file_](http://localhost/dir01/dir02/file)`_ 将最终匹配到 _`_location /dir01/dir02_`
+
+```nginx
+location = / {
+   echo "规则A";
+}
+location = /login {
+   echo "规则B";
+}
+location ^~ /static/ {
+   echo "规则C";
+}
+location ^~ /static/files {
+    echo "规则X";
+}
+location ~ \.(gif|jpg|png|js|css)$ {
+   echo "规则D";
+}
+location ~* \.png$ {
+   echo "规则E";
+}
+location /img {
+    echo "规则Y";
+}
+location / {
+   echo "规则F";
+}
+```
+
+
+
+那么产生的效果如下：
+
++ 访问根目录 `/`，比如 `http://localhost/` 将匹配 `规则A`
++ 访问 `http://localhost/login` 将匹配 `规则B`，`http://localhost/register` 则匹配 `规则F`
++ 访问 `http://localhost/static/a.html` 将匹配 `规则C`
++ 访问 `http://localhost/static/files/a.exe` 将匹配 `规则X`，虽然 `规则C` 也能匹配到，但因为最大匹配原则，最终选中了 `规则X`。你可以测试下，去掉规则 X ，则当前 URL 会匹配上 `规则C`。
++ 访问 `http://localhost/a.gif`, `http://localhost/b.jpg` 将匹配 `规则D` 和 `规则 E` ，但是 `规则 D` 顺序优先，`规则 E` 不起作用，而 `http://localhost/static/c.png` 则优先匹配到 `规则 C`
++ 访问 `http://localhost/a.PNG` 则匹配 `规则 E` ，而不会匹配 `规则 D` ，因为 `规则 E` 不区分大小写。
++ 访问 `http://localhost/img/a.gif` 会匹配上 `规则D`,虽然 `规则Y` 也可以匹配上，但是因为正则匹配优先，而忽略了 `规则Y`。
++ 访问 `http://localhost/img/a.tiff` 会匹配上 `规则Y`。
+
+<font style="color:#333333;">访问 </font>`http://localhost/category/id/1111`<font style="color:#333333;"> 则最终匹配到规则 F ，因为以上规则都不匹配，这个时候应该是 Nginx 转发请求给后端应用服务器，Nginx 作为反向代理服务器存在。</font>
+
+##### rewrite 语法
+```plain
+rewrite regex replacement [flag];
+```
+
++ regex   规则：可以是字符串或者正则来表示想匹配的目标url
++ replacement  <font style="color:#000000;">定向路径：表示匹配到规则后要定向的路径，如果规则里有正则，则可以使用$index来表示正则里的捕获分组</font>
++ flag  重写类型
+    - last – <font style="color:#222222;">停止当前这个请求，并根据rewrite匹配的规则重新发起一个请求</font>
+    - <font style="color:#222222;">break – 中止 rewrite，不再继续匹配</font>
+    - <font style="color:#222222;">redirect – 返回临时重定向的 HTTP 状态 302</font>
+    - <font style="color:#222222;">permanent – 返回永久重定向的 HTTP 状态 301</font>
+
+
+
+```plain
+# 访问 /last.html 的时候，页面内容重写到 /index.html 中
 rewrite /last.html /index.html last;
 # 访问 /break.html 的时候，页面内容重写到 /index.html 中，并停止后续的匹配
 rewrite /break.html /index.html break;
@@ -207,7 +357,8 @@ server {
 5. least_conn：最少连接负载均衡算法，简单来说就是每次选择的后端都是当前最少连接的一个 server(这个最少连接不是共享的，是每个 worker 都有自己的一个数组进行记录后端 server 的连接数)。
 6. hash：这个 hash 模块又支持两种模式 hash, 一种是普通的 hash, 另一种是一致性 hash(consistent)。
     1. <font style="color:#4d4d4d;">普通的hash算法支持配置http变量值作为hash值计算的key，通过hash计算得出的hash值和总权重的余数作为挑选server的依据</font>
-    2. <font style="color:#4d4d4d;">一致性hash是普通hash的增强版,具体算法见 </font>[<font style="color:#4d4d4d;">官网 </font>](https://www.nginx.com/resources/wiki/modules/consistent_hash/)
+    2. <font style="color:#4d4d4d;">一致性hash是普通hash的增强版,具体算法见 </font><!-- 这是一个链接，标题为：官网 -->
+[<font style="color:#4d4d4d;">官网 </font>](https://www.nginx.com/resources/wiki/modules/consistent_hash/)
 
 ###### upstream 支持4种状态参数
 + <font style="color:#333333;">down：表示当前的 server 暂时不参与负载均衡</font>
@@ -219,11 +370,13 @@ server {
 
 ##### 问题以及注意事项
 ###### 万恶的if
-               详见官方文档 [邪恶的 if 指令](https://www.nginx.com/resources/wiki/start/topics/depth/ifisevil/)
+               详见官方文档 <!-- 这是一个链接，标题为：邪恶的 if 指令 -->
+[邪恶的 if 指令](https://www.nginx.com/resources/wiki/start/topics/depth/ifisevil/)
 
 在 HTTPS 中使用 SSLv3
 
-<font style="color:#333333;">由于 SSLv3 的 </font>[POODLE 漏洞](https://www.openssl.org/~bodo/ssl-poodle.pdf)<font style="color:#333333;">， 不要在开启 SSL 的网站使用 SSLv3。 你可以简单粗暴的直接禁用 SSLv3，用 TLS 来替代：</font>
+<font style="color:#333333;">由于 SSLv3 的 </font><!-- 这是一个链接，标题为：POODLE 漏洞 -->
+[POODLE 漏洞](https://www.openssl.org/~bodo/ssl-poodle.pdf)<font style="color:#333333;">， 不要在开启 SSL 的网站使用 SSLv3。 你可以简单粗暴的直接禁用 SSLv3，用 TLS 来替代：</font>
 
 ```plain
 ssl_protocols TLSv1 TLSv1.1 TLSv1.2;
@@ -950,7 +1103,8 @@ location = / {
 ```
 
 #### 一些常用的api
-+ 获取请求 uri 参数     [body 偶尔读取不到](https://confluence.qltechdev.com/pages/viewpage.action?pageId=9175270)的问题
++ 获取请求 uri 参数     <!-- 这是一个链接，标题为：body 偶尔读取不到 -->
+[body 偶尔读取不到](https://confluence.qltechdev.com/pages/viewpage.action?pageId=9175270)的问题
 
 ```nginx
 location /print_param {
@@ -991,6 +1145,7 @@ ngx.say(res.body)
 
 + 输出响应体
 
+<!-- 这是一个链接，标题为：HTTP响应报文 -->
 [HTTP响应报文](https://confluence.qltechdev.com/pages/viewpage.action?pageId=9175272)
 
                 对于 HTTP 响应体的输出，在 OpenResty 中调用 `ngx.say` 或 `ngx.print` 即可。区别是 `ngx.say` 会对输出响应体多输出一个 `\n` 。如果你用的是浏览器完成的功能调试，使用这两着是没有区别的。但是如果使用各种终端工具，这时候使用 `ngx.say` 明显就更方便了。
@@ -1124,6 +1279,7 @@ location /mixed {
 
 #### 实际系统中的应用
 ##### 获取系统时间
+<!-- 这是一个链接，标题为：https://yanxiu.qlteacher.com/api/currentTime -->
 [https://yanxiu.qlteacher.com/api/currentTime](https://yanxiu.qlteacher.com/api/currentTime)
 
 ```nginx
@@ -1142,6 +1298,7 @@ location = /api/currentTime {
 
 
 ##### 客户端检测页
+<!-- 这是一个链接，标题为：https://www.qlteacher.com/check/ -->
 [https://www.qlteacher.com/check/](https://www.qlteacher.com/check/)
 
 ```nginx
